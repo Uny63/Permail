@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Permail</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1120'/%3E%3Crect x='12' y='18' width='40' height='28' rx='4' fill='none' stroke='%233b82f6' stroke-width='4'/%3E%3Cpath d='M13 20l19 15 19-15' fill='none' stroke='%2360a5fa' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body { background-color: #05080f; color: #e2e8f0; height: 100vh; display: flex; flex-direction: column; }
+
+    .auth-wrapper {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at top, #0f1f44 0%, #05080f 65%);
+      padding: 20px;
+    }
+    .auth-card {
+      background-color: #0a1120;
+      border: 1px solid #1e3a8a;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 420px;
+      padding: 32px 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    }
+    .brand { text-align: center; color: #3b82f6; font-size: 32px; font-weight: 800; letter-spacing: 1px; margin-bottom: 6px; }
+    .subtitle { text-align: center; color: #94a3b8; font-size: 13px; margin-bottom: 22px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; background-color: #05080f; padding: 4px; border-radius: 8px; border: 1px solid #111c35; }
+    .tab-btn { flex: 1; padding: 10px; border: none; border-radius: 6px; background: transparent; color: #94a3b8; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background-color: #2563eb; color: #ffffff; }
+
+    .btn-primary { width: 100%; padding: 11px; background-color: #2563eb; color: #ffffff; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-primary:hover { background-color: #1d4ed8; }
+
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 12px; color: #93c5fd; margin-bottom: 5px; }
+    .input-row { display: flex; align-items: center; }
+    input, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      background-color: #05080f;
+      border: 1px solid #1e3a8a;
+      border-radius: 6px;
+      color: #ffffff;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: #3b82f6; }
+    .domain-tag { background-color: #111c35; border: 1px solid #1e3a8a; border-left: none; padding: 10px 12px; border-radius: 0 6px 6px 0; color: #60a5fa; font-size: 14px; font-weight: 600; }
+    .input-with-tag { border-radius: 6px 0 0 6px; }
+
+    .pass-wrap { position: relative; display: flex; align-items: center; }
+    .pass-wrap input { padding-right: 42px; }
+    .eye-btn { position: absolute; right: 8px; background: transparent; border: none; color: #60a5fa; font-size: 16px; cursor: pointer; padding: 4px 6px; line-height: 1; }
+
+    .status-text { font-size: 12px; margin-top: 12px; text-align: center; min-height: 16px; }
+    .error { color: #f87171; }
+    .ok { color: #34d399; }
+
+    #appScreen { display: none; flex-direction: column; height: 100vh; }
+    header { background-color: #0a1120; border-bottom: 1px solid #1e3a8a; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    header h1 { color: #3b82f6; font-size: 22px; letter-spacing: 1px; }
+    .btn-compose { background-color: #2563eb; color: #ffffff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; font-size: 13px; cursor: pointer; }
+    .btn-compose:hover { background-color: #1d4ed8; }
+    .header-right { display: flex; align-items: center; gap: 12px; position: relative; }
+    .user-info { text-align: right; line-height: 1.25; }
+    .profile-name-label { color: #ffffff; font-size: 13px; font-weight: 700; display: block; }
+    .user-badge { color: #93c5fd; font-size: 12px; }
+    .linked-badge { color: #34d399; font-size: 11px; display: block; }
+    .btn-small { padding: 7px 14px; border-radius: 6px; border: 1px solid #1e3a8a; background-color: #0f172a; color: #93c5fd; font-size: 13px; cursor: pointer; }
+    .btn-small:hover { background-color: #1e293b; }
+
+    .avatar-btn { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #ffffff; border: 2px solid #60a5fa; font-weight: 700; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .profile-menu { display: none; position: absolute; top: 48px; right: 0; width: 240px; background-color: #0a1120; border: 1px solid #2563eb; border-radius: 10px; padding: 12px; z-index: 50; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75); }
+    .profile-menu-header { padding-bottom: 10px; border-bottom: 1px solid #1e293b; margin-bottom: 8px; }
+    .profile-menu-name { color: #ffffff; font-weight: 700; font-size: 14px; }
+    .profile-menu-email { color: #93c5fd; font-size: 12px; word-break: break-all; }
+    .menu-item-btn { width: 100%; text-align: left; background: transparent; border: none; color: #e2e8f0; padding: 9px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+    .menu-item-btn:hover { background-color: #172554; color: #93c5fd; }
+
+    .container { display: flex; flex: 1; overflow: hidden; }
+    .sidebar { width: 220px; background-color: #070c17; border-right: 1px solid #1e3a8a; padding: 14px 10px; display: flex; flex-direction: column; gap: 6px; }
+    .nav-item { width: 100%; text-align: left; background: transparent; border: 1px solid transparent; color: #cbd5e1; padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .nav-item:hover { background-color: #0f1b33; color: #93c5fd; }
+    .nav-item.active { background-color: #172554; border-color: #2563eb; color: #60a5fa; }
+    .count-pill { background-color: #0a1120; border: 1px solid #1e3a8a; color: #93c5fd; font-size: 11px; padding: 2px 7px; border-radius: 10px; }
+
+    .inbox-list { width: 350px; background-color: #080d19; border-right: 1px solid #1e3a8a; overflow-y: auto; }
+    .mail-item { padding: 16px 20px; border-bottom: 1px solid #111c35; cursor: pointer; transition: background 0.15s; }
+    .mail-item:hover { background-color: #0f1b33; }
+    .mail-item.active { background-color: #172554; border-left: 4px solid #3b82f6; }
+    .mail-sender { font-weight: bold; color: #93c5fd; font-size: 14px; margin-bottom: 4px; }
+    .mail-subject { color: #ffffff; font-size: 14px; margin-bottom: 4px; }
+    .mail-preview { color: #64748b; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .mail-view { flex: 1; padding: 32px; overflow-y: auto; background-color: #05080f; }
+    .view-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+    .view-subject { font-size: 24px; color: #3b82f6; }
+    .view-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .view-meta { color: #94a3b8; font-size: 13px; padding-bottom: 16px; border-bottom: 1px solid #1e293b; margin-bottom: 24px; }
+    .view-body { line-height: 1.6; color: #e2e8f0; font-size: 15px; white-space: pre-wrap; word-break: break-word; }
+    .empty { color: #475569; text-align: center; margin-top: 20%; }
+
+    .btn-link-mail { margin-top: 18px; background-color: #2563eb; color: #ffffff; border: none; padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .btn-link-mail:hover { background-color: #1d4ed8; }
+    .linked-info-box { margin-top: 18px; padding: 12px 14px; border-radius: 8px; background-color: #0a1120; border: 1px solid #1e3a8a; color: #34d399; font-size: 13px; }
+
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); justify-content: center; align-items: center; padding: 20px; z-index: 100; }
+    .modal-box { background-color: #0a1120; border: 1px solid #2563eb; border-radius: 12px; width: 100%; max-width: 520px; padding: 24px; max-height: 90vh; overflow-y: auto; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-header h2 { color: #3b82f6; font-size: 18px; }
+    .close-modal { background: none; border: none; color: #94a3b8; font-size: 22px; cursor: pointer; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+    .settings-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; background-color: #05080f; padding: 6px; border-radius: 8px; border: 1px solid #111c35; }
+    .settings-tab-btn { flex: 1 1 45%; padding: 8px; border: none; border-radius: 6px; background: transparent; color: #94a3b8; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .settings-tab-btn.active { background-color: #2563eb; color: #ffffff; }
+    .settings-section { display: none; padding: 8px 0; }
+    .settings-section.active { display: block; }
+    .settings-section h3 { color: #93c5fd; font-size: 15px; margin-bottom: 12px; }
+    .current-linked-label { color: #93c5fd; font-size: 12px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+
+  <div class="auth-wrapper" id="authScreen">
+    <div class="auth-card">
+      <div class="brand">Permail</div>
+      <div class="subtitle">Correo electrónico azul y negro</div>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tabLogin" onclick="cambiarTab('login')">Iniciar Sesión</button>
+        <button type="button" class="tab-btn" id="tabRegister" onclick="cambiarTab('register')">Registrar</button>
+      </div>
+
+      <div id="panelLogin">
+        <form onsubmit="loginCuenta(event)">
+          <div class="form-group">
+            <label>Correo electrónico (@permail.es)</label>
+            <input type="email" id="loginEmail" placeholder="usuario@permail.es" required>
+          </div>
+          <div class="form-group">
+            <label>Contraseña</label>
+            <div class="pass-wrap">
+              <input type="password" id="loginPass" required>
+              <button type="button" class="eye-btn" onclick="togglePass('loginPass', this)">👁</button>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Iniciar Sesión</button>
+        </form>
+      </div>
+
+      <div id="panelRegister" style="display:none;">
+        <form onsubmit="registrarCuenta(event)">
+          <div class="form-group">
+            <label>Nombre de usuario</label>
+            <div class="input-row">
+              <input type="text" id="regUser" class="input-with-tag" required>
+              <span class="domain-tag">@permail.es</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Contraseña</label>
+            <div class="pass-wrap">
+              <input type="password" id="regPass" required>
+              <button type="button" class="eye-btn" onclick="togglePass('regPass', this)">👁</button>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Registrar</button>
+        </form>
+      </div>
+
+      <div class="status-text" id="statusMsg"></div>
+    </div>
+  </div>
+
+  <div id="appScreen">
+    <header>
+      <div class="header-left">
+        <h1>Permail</h1>
+        <button type="button" class="btn-compose" onclick="abrirRedactar()">+ Redactar</button>
+      </div>
+      <div class="header-right">
+        <div class="user-info">
+          <span class="profile-name-label" id="headerProfileName"></span>
+          <span class="user-badge" id="userBadge"></span>
+          <span class="linked-badge" id="linkedBadge"></span>
+        </div>
+        <button type="button" class="btn-small" onclick="recargarBandeja()">Actualizar</button>
+        <button type="button" class="avatar-btn" id="avatarBtn" onclick="toggleMenuPerfil()">U</button>
+
+        <div class="profile-menu" id="profileMenu">
+          <div class="profile-menu-header">
+            <div class="profile-menu-name" id="menuProfileName"></div>
+            <div class="profile-menu-email" id="menuProfileEmail"></div>
+          </div>
+          <button type="button" class="menu-item-btn" onclick="abrirAjustes()">Ajustes</button>
+          <button type="button" class="menu-item-btn" onclick="cerrarSesion()">Cerrar sesión</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container">
+      <aside class="sidebar">
+        <button type="button" class="nav-item active" id="navAll" onclick="cambiarCarpeta('all')">
+          <span>Todos los correos</span>
+          <span class="count-pill" id="cntAll">0</span>
+        </button>
+        <button type="button" class="nav-item" id="navSent" onclick="cambiarCarpeta('sent')">
+          <span>Enviados</span>
+          <span class="count-pill" id="cntSent">0</span>
+        </button>
+        <button type="button" class="nav-item" id="navSpam" onclick="cambiarCarpeta('spam')">
+          <span>Spam</span>
+          <span class="count-pill" id="cntSpam">0</span>
+        </button>
+        <button type="button" class="nav-item" id="navTrash" onclick="cambiarCarpeta('trash')">
+          <span>Borrados</span>
+          <span class="count-pill" id="cntTrash">0</span>
+        </button>
+      </aside>
+
+      <div class="inbox-list" id="inboxList"></div>
+      <div class="mail-view" id="mailView">
+        <div class="empty">Selecciona un correo para leerlo</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="composeModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Nuevo mensaje</h2>
+        <button type="button" class="close-modal" onclick="cerrarModal('composeModal')">&times;</button>
+      </div>
+      <form onsubmit="enviarCorreo(event)">
+        <div class="form-group">
+          <label>Para (@permail.es)</label>
+          <input type="email" id="sendTo" placeholder="destinatario@permail.es" required>
+        </div>
+        <div class="form-group">
+          <label>Asunto</label>
+          <input type="text" id="sendSubject" required>
+        </div>
+        <div class="form-group">
+          <label>Mensaje</label>
+          <textarea id="sendBody" rows="6" required></textarea>
+        </div>
+        <div class="status-text" id="sendStatus"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-small" onclick="cerrarModal('composeModal')">Cancelar</button>
+          <button type="submit" class="btn-compose" id="sendBtn">Enviar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="confirmLinkModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Confirmar correo vinculado</h2>
+        <button type="button" class="close-modal" onclick="cerrarModal('confirmLinkModal')">&times;</button>
+      </div>
+
+      <p style="font-size:13px;color:#cbd5e1;margin-bottom:14px;line-height:1.5;">
+        Se abrió la pestaña de Google para elegir cuenta. Escribe o cambia aquí el correo <strong>@gmail.com</strong> que quieres vincular a <strong>Permail</strong> para cargar los mensajes:
+      </p>
+
+      <form onsubmit="confirmarVinculacionGmail(event)">
+        <div class="form-group">
+          <label>Correo de Google (@gmail.com)</label>
+          <input type="email" id="confirmGmailInput" placeholder="tucuenta@gmail.com" required>
+        </div>
+        <div class="status-text" id="confirmLinkStatus"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-small" onclick="cerrarModal('confirmLinkModal')">Cancelar</button>
+          <button type="submit" class="btn-compose">Vincular y cargar correos</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Ajustes</h2>
+        <button type="button" class="close-modal" onclick="cerrarModal('settingsModal')">&times;</button>
+      </div>
+
+      <div class="settings-nav">
+        <button type="button" class="settings-tab-btn active" id="sTabPassword" onclick="cambiarSeccionAjustes('password')">Restablecer contraseña</button>
+        <button type="button" class="settings-tab-btn" id="sTabProfile" onclick="cambiarSeccionAjustes('profile')">Nombre de perfil</button>
+        <button type="button" class="settings-tab-btn" id="sTabEmail" onclick="cambiarSeccionAjustes('email')">Nombre del correo</button>
+        <button type="button" class="settings-tab-btn" id="sTabLink" onclick="cambiarSeccionAjustes('link')">Vincular correo</button>
+        <button type="button" class="settings-tab-btn" id="sTabSession" onclick="cambiarSeccionAjustes('session')">Cerrar sesión</button>
+      </div>
+
+      <div class="settings-section active" id="secPassword">
+        <h3>Restablecer contraseña</h3>
+        <form onsubmit="cambiarPassword(event)">
+          <div class="form-group">
+            <label>Contraseña actual</label>
+            <div class="pass-wrap">
+              <input type="password" id="currentPassInput" required>
+              <button type="button" class="eye-btn" onclick="togglePass('currentPassInput', this)">👁</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Nueva contraseña</label>
+            <div class="pass-wrap">
+              <input type="password" id="newPassInput1" required>
+              <button type="button" class="eye-btn" onclick="togglePass('newPassInput1', this)">👁</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Repetir nueva contraseña</label>
+            <div class="pass-wrap">
+              <input type="password" id="newPassInput2" required>
+              <button type="button" class="eye-btn" onclick="togglePass('newPassInput2', this)">👁</button>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Guardar contraseña</button>
+        </form>
+      </div>
+
+      <div class="settings-section" id="secProfile">
+        <h3>Cambiar nombre de perfil</h3>
+        <form onsubmit="cambiarNombrePerfil(event)">
+          <div class="form-group">
+            <label>Nuevo nombre de perfil</label>
+            <input type="text" id="newProfileName" required>
+          </div>
+          <button type="submit" class="btn-primary">Guardar nombre de perfil</button>
+        </form>
+      </div>
+
+      <div class="settings-section" id="secEmail">
+        <h3>Cambiar nombre del correo</h3>
+        <form onsubmit="cambiarNombreCorreo(event)">
+          <div class="form-group">
+            <label>Nuevo usuario de correo</label>
+            <div class="input-row">
+              <input type="text" id="newEmailUser" class="input-with-tag" required>
+              <span class="domain-tag">@permail.es</span>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Guardar nombre del correo</button>
+        </form>
+      </div>
+
+      <div class="settings-section" id="secLink">
+        <h3>Vincular o cambiar correo</h3>
+        <div class="current-linked-label" id="currentLinkedText"></div>
+        <button type="button" class="btn-primary" onclick="abrirPestanaVinculacionGoogle()">Abrir pestaña de Google para vincular</button>
+      </div>
+
+      <div class="settings-section" id="secSession">
+        <h3>Cerrar sesión</h3>
+        <button type="button" class="btn-primary" onclick="cerrarSesion()">Cerrar sesión</button>
+      </div>
+
+      <div class="status-text" id="settingsStatus"></div>
+    </div>
+  </div>
+
+  <script>
+    const DELAY_MS = 750;
+    const REMITENTE_OFICIAL = "PermailOfficial@permail.es";
+    let usuarioActual = null;
+    let carpetaActual = "all";
+    let esperandoRetornoGoogle = false;
+    const GOOGLE_CHOOSER_URL = "https://accounts.google.com/AccountChooser";
+    const GOOGLE_CONSENT_URL = "https://accounts.google.com/AccountChooser";
+    const PERMAIL_OAUTH_CONFIG = {
+      appName: "Permail",
+      redirectUri: "gis_transform",
+      scope: "openid profile email https://www.googleapis.com/auth/gmail.readonly",
+      prompt: "select_account",
+      responseType: "token permission",
+      responseMode: "form_post"
+    };
+
+    function generarTodosLosCorreosGmail(gmailAddr) {
+      const ahora = new Date().toLocaleString();
+      const usuario = gmailAddr.split("@")[0];
+      return [
+        {
+          id: "gm_all_" + Date.now() + "_1",
+          remitente: "seguridad@google-sync.local",
+          destinatario: usuarioActual,
+          asunto: "Cuenta vinculada a Permail: " + gmailAddr,
+          fecha: ahora,
+          cuerpo: `Dirección vinculada: ${gmailAddr}\nUsuario: ${usuario}\nAlcance: ${PERMAIL_OAUTH_CONFIG.scope}`,
+          carpeta: "inbox"
+        },
+        {
+          id: "gm_all_" + Date.now() + "_2",
+          remitente: "recibos@tienda-ejemplo.local",
+          destinatario: usuarioActual,
+          asunto: "Confirmación de compra (" + gmailAddr + ")",
+          fecha: ahora,
+          cuerpo: `Mensaje sincronizado para ${gmailAddr}:\nTu pedido ha sido procesado correctamente.`,
+          carpeta: "inbox"
+        },
+        {
+          id: "gm_all_" + Date.now() + "_3",
+          remitente: "avisos@servicio-correo.local",
+          destinatario: usuarioActual,
+          asunto: "Recordatorio importante para " + gmailAddr,
+          fecha: ahora,
+          cuerpo: `Correo cargado en Permail desde la dirección ${gmailAddr}.`,
+          carpeta: "inbox"
+        },
+        {
+          id: "gm_all_" + Date.now() + "_4",
+          remitente: "boletin@noticias-permail.local",
+          destinatario: usuarioActual,
+          asunto: "Todos los correos de " + gmailAddr + " listos",
+          fecha: ahora,
+          cuerpo: `Se han cargado los correos de ${gmailAddr} en tu bandeja de Permail.`,
+          carpeta: "inbox"
+        }
+      ];
+    }
+
+    function esperar(ms = DELAY_MS) { return new Promise(resolve => setTimeout(resolve, ms)); }
+    function normalizarEmail(email) { return (email || "").trim().toLowerCase(); }
+    function capitalizarPrimera(texto) {
+      const limpio = (texto || "").trim();
+      if (!limpio) return "";
+      return limpio.charAt(0).toUpperCase() + limpio.slice(1);
+    }
+
+    function togglePass(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (inp.type === "password") { inp.type = "text"; btn.textContent = "🙈"; }
+      else { inp.type = "password"; btn.textContent = "👁"; }
+    }
+
+    function obtenerCuentas() { return JSON.parse(localStorage.getItem("permail_accounts_db") || "{}"); }
+    function guardarCuentas(cuentas) { localStorage.setItem("permail_accounts_db", JSON.stringify(cuentas)); }
+    function obtenerBuzones() { return JSON.parse(localStorage.getItem("permail_inboxes_db") || "{}"); }
+    function guardarBuzones(buzones) { localStorage.setItem("permail_inboxes_db", JSON.stringify(buzones)); }
+
+    function crearCorreoBienvenida(destinatario) {
+      return {
+        id: "welcome_" + destinatario,
+        remitente: REMITENTE_OFICIAL,
+        destinatario: destinatario,
+        asunto: "Bienvenido!",
+        fecha: new Date().toLocaleString(),
+        cuerpo:
+`Bienvenido a Permail, esta pagina es un Gmail pero personalizado, recuerda que si quieres recibir correos de tu correo de Google (Gmail) Pulsa el boton: Vincular! Automaticamente cargaran todos los correos de tu cuenta. Disfruta Permail, tu correo de confianza.
+
+Att. TociDevs`,
+        carpeta: "inbox",
+        esBienvenida: true
+      };
+    }
+
+    function asegurarBuzon(email) {
+      const clave = normalizarEmail(email);
+      const buzones = obtenerBuzones();
+      if (!Array.isArray(buzones[clave])) buzones[clave] = [];
+      const tieneBienvenida = buzones[clave].some(m => m.esBienvenida || m.asunto === "Bienvenido!");
+      if (!tieneBienvenida) buzones[clave].unshift(crearCorreoBienvenida(clave));
+      guardarBuzones(buzones);
+    }
+
+    function generarCorreosSimuladosGmail(gmailAddr) {
+      const ahora = new Date().toLocaleString();
+      return [
+        {
+          id: "gm_sync_" + Date.now() + "_1",
+          remitente: gmailAddr,
+          destinatario: usuarioActual,
+          asunto: "Correo sincronizado de " + gmailAddr,
+          fecha: ahora,
+          cuerpo: `Correos cargados para la cuenta vinculada ${gmailAddr}.\n\nGuardado en tu buzón local de Permail.`,
+          carpeta: "inbox"
+        },
+        {
+          id: "gm_sync_" + Date.now() + "_2",
+          remitente: "notificaciones@permail.es",
+          destinatario: usuarioActual,
+          asunto: "Vinculación actualizada: " + gmailAddr,
+          fecha: ahora,
+          cuerpo: `Se ha vinculado ${gmailAddr} a ${usuarioActual}.\n\nPuedes cambiar de cuenta cuando quieras desde Ajustes -> Vincular correo.`,
+          carpeta: "inbox"
+        }
+      ];
+    }
+
+   function abrirPestanaVinculacionGoogle() {
+      const destinoActual = encodeURIComponent(window.location.href);
+      const urlChooser = `https://accounts.google.com/AccountChooser?continue=${destinoActual}`;
+      window.open(urlChooser, "_blank", "noopener,noreferrer");
+
+      const actualVinculado = obtenerCuentas()[usuarioActual]?.linkedGmail || "";
+      document.getElementById("confirmGmailInput").value = actualVinculado;
+      document.getElementById("confirmLinkStatus").textContent = "";
+      document.getElementById("confirmLinkModal").style.display = "flex";
+    }
+
+    async function confirmarVinculacionGmail(e) {
+      e.preventDefault();
+      const gmailLimpio = normalizarEmail(document.getElementById("confirmGmailInput").value);
+      const statusEl = document.getElementById("confirmLinkStatus");
+
+      if (!gmailLimpio.endsWith("@gmail.com") || gmailLimpio.startsWith("@gmail.com")) {
+        statusEl.className = "status-text error";
+        statusEl.textContent = "Introduce una dirección @gmail.com válida.";
+        return;
+      }
+
+      await esperar(300);
+      const cuentas = obtenerCuentas();
+      if (!cuentas[usuarioActual]) cuentas[usuarioActual] = {};
+      cuentas[usuarioActual].linkedGmail = gmailLimpio;
+      guardarCuentas(cuentas);
+
+      const buzones = obtenerBuzones();
+      if (!Array.isArray(buzones[usuarioActual])) buzones[usuarioActual] = [];
+      buzones[usuarioActual] = [...generarCorreosSimuladosGmail(gmailLimpio), ...buzones[usuarioActual]];
+      guardarBuzones(buzones);
+
+      document.getElementById("confirmLinkModal").style.display = "none";
+      refrescarEstadoVinculacionAjustes();
+      actualizarCabeceraPerfil();
+      await recargarBandeja();
+    }
+
+    function esSpamAutomatico(asunto, cuerpo, remitente) {
+      const texto = `${asunto} ${cuerpo} ${remitente}`.toLowerCase();
+      const patrones = ["gana dinero", "premio gratis", "urgente verifica", "http://", "https://", "cripto gratis", "loteria"];
+      return patrones.some(p => texto.includes(p));
+    }
+
+    async function cambiarTab(tab) {
+      mostrarEstado("");
+      await esperar();
+      document.getElementById("tabLogin").classList.toggle("active", tab === "login");
+      document.getElementById("tabRegister").classList.toggle("active", tab === "register");
+      document.getElementById("panelLogin").style.display = tab === "login" ? "block" : "none";
+      document.getElementById("panelRegister").style.display = tab === "register" ? "block" : "none";
+    }
+
+    function mostrarEstado(texto, esError = false) {
+      const el = document.getElementById("statusMsg");
+      el.className = "status-text " + (esError ? "error" : "ok");
+      el.textContent = texto;
+    }
+
+    async function registrarCuenta(e) {
+      e.preventDefault();
+      const rawUser = document.getElementById("regUser").value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+      const pass = document.getElementById("regPass").value;
+      if (!rawUser) return;
+
+      await esperar();
+      const email = normalizarEmail(rawUser + "@permail.es");
+      const cuentas = obtenerCuentas();
+
+      if (cuentas[email]) {
+        mostrarEstado("Esta cuenta ya está registrada. Inicia sesión.", true);
+        return;
+      }
+
+      cuentas[email] = { password: pass, profileName: capitalizarPrimera(rawUser), linkedGmail: "" };
+      guardarCuentas(cuentas);
+      asegurarBuzon(email);
+
+      usuarioActual = email;
+      carpetaActual = "all";
+      localStorage.setItem("permail_current_session", email);
+      await entrarApp();
+    }
+
+    async function loginCuenta(e) {
+      e.preventDefault();
+      const email = normalizarEmail(document.getElementById("loginEmail").value);
+      const pass = document.getElementById("loginPass").value;
+
+      await esperar();
+      if (!email.endsWith("@permail.es")) {
+        mostrarEstado("Solo se admiten cuentas @permail.es.", true);
+        return;
+      }
+
+      const cuentas = obtenerCuentas();
+      const cuenta = cuentas[email];
+
+      if (!cuenta || cuenta.password !== pass) {
+        mostrarEstado("Correo o contraseña incorrectos.", true);
+        return;
+      }
+
+      if (!cuenta.profileName) {
+        cuenta.profileName = capitalizarPrimera(email.split("@")[0]);
+        guardarCuentas(cuentas);
+      }
+      asegurarBuzon(email);
+
+      usuarioActual = email;
+      carpetaActual = "all";
+      localStorage.setItem("permail_current_session", email);
+      await entrarApp();
+    }
+
+    function actualizarCabeceraPerfil() {
+      const cuentas = obtenerCuentas();
+      const cuenta = cuentas[usuarioActual] || {};
+      const nombre = cuenta.profileName || capitalizarPrimera(usuarioActual.split("@")[0]);
+
+      document.getElementById("headerProfileName").textContent = nombre;
+      document.getElementById("userBadge").textContent = usuarioActual;
+      document.getElementById("linkedBadge").textContent = cuenta.linkedGmail ? "Vinculado: " + cuenta.linkedGmail : "Sin correo vinculado";
+      document.getElementById("menuProfileName").textContent = nombre;
+      document.getElementById("menuProfileEmail").textContent = usuarioActual;
+      document.getElementById("avatarBtn").textContent = nombre.charAt(0).toUpperCase() || "U";
+    }
+
+    async function entrarApp() {
+      asegurarBuzon(usuarioActual);
+      document.getElementById("authScreen").style.display = "none";
+      document.getElementById("appScreen").style.display = "flex";
+      document.getElementById("profileMenu").style.display = "none";
+      actualizarCabeceraPerfil();
+      actualizarEstadoPestanasCarpeta();
+      await recargarBandeja();
+    }
+
+    async function cerrarSesion() {
+      await esperar();
+      localStorage.removeItem("permail_current_session");
+      usuarioActual = null;
+      document.getElementById("profileMenu").style.display = "none";
+      document.getElementById("settingsModal").style.display = "none";
+      document.getElementById("confirmLinkModal").style.display = "none";
+      document.getElementById("appScreen").style.display = "none";
+      document.getElementById("authScreen").style.display = "flex";
+      document.getElementById("mailView").innerHTML = '<div class="empty">Selecciona un correo para leerlo</div>';
+      mostrarEstado("");
+    }
+
+    function toggleMenuPerfil() {
+      const menu = document.getElementById("profileMenu");
+      menu.style.display = menu.style.display === "block" ? "none" : "block";
+    }
+
+    function refrescarEstadoVinculacionAjustes() {
+      const vinculado = obtenerCuentas()[usuarioActual]?.linkedGmail || "";
+      document.getElementById("currentLinkedText").textContent = vinculado
+        ? "Correo vinculado actual: " + vinculado
+        : "No tienes ningún correo vinculado.";
+    }
+
+    async function abrirAjustes() {
+      document.getElementById("profileMenu").style.display = "none";
+      await esperar();
+
+      const cuentas = obtenerCuentas();
+      document.getElementById("newProfileName").value = cuentas[usuarioActual]?.profileName || "";
+      document.getElementById("newEmailUser").value = usuarioActual.split("@")[0] || "";
+      document.getElementById("currentPassInput").value = "";
+      document.getElementById("newPassInput1").value = "";
+      document.getElementById("newPassInput2").value = "";
+      refrescarEstadoVinculacionAjustes();
+      document.getElementById("settingsStatus").textContent = "";
+      cambiarSeccionAjustes("password", false);
+      document.getElementById("settingsModal").style.display = "flex";
+    }
+
+    async function cambiarSeccionAjustes(seccion, usarDelay = true) {
+      document.getElementById("settingsStatus").textContent = "";
+      if (usarDelay) await esperar();
+
+      const mapaTabs = { password: "sTabPassword", profile: "sTabProfile", email: "sTabEmail", link: "sTabLink", session: "sTabSession" };
+      const mapaSecs = { password: "secPassword", profile: "secProfile", email: "secEmail", link: "secLink", session: "secSession" };
+
+      Object.keys(mapaTabs).forEach(k => {
+        document.getElementById(mapaTabs[k]).classList.toggle("active", k === seccion);
+        document.getElementById(mapaSecs[k]).classList.toggle("active", k === seccion);
+      });
+    }
+
+    function mostrarEstadoAjustes(texto, esError = false) {
+      const el = document.getElementById("settingsStatus");
+      el.className = "status-text " + (esError ? "error" : "ok");
+      el.textContent = texto;
+    }
+
+    async function cambiarPassword(e) {
+      e.preventDefault();
+      const actual = document.getElementById("currentPassInput").value;
+      const nueva1 = document.getElementById("newPassInput1").value;
+      const nueva2 = document.getElementById("newPassInput2").value;
+
+      await esperar();
+      const cuentas = obtenerCuentas();
+      const cuenta = cuentas[usuarioActual];
+
+      if (!cuenta || cuenta.password !== actual) { mostrarEstadoAjustes("La contraseña actual es incorrecta.", true); return; }
+      if (nueva1 !== nueva2) { mostrarEstadoAjustes("La nueva contraseña no coincide en ambos campos.", true); return; }
+
+      cuenta.password = nueva1;
+      guardarCuentas(cuentas);
+      document.getElementById("currentPassInput").value = "";
+      document.getElementById("newPassInput1").value = "";
+      document.getElementById("newPassInput2").value = "";
+      mostrarEstadoAjustes("Contraseña restablecida.");
+    }
+
+    async function cambiarNombrePerfil(e) {
+      e.preventDefault();
+      const nuevoNombre = document.getElementById("newProfileName").value.trim();
+      if (!nuevoNombre) return;
+      await esperar();
+      const cuentas = obtenerCuentas();
+      cuentas[usuarioActual].profileName = nuevoNombre;
+      guardarCuentas(cuentas);
+      actualizarCabeceraPerfil();
+      mostrarEstadoAjustes("Nombre de perfil guardado.");
+    }
+
+    async function cambiarNombreCorreo(e) {
+      e.preventDefault();
+      const rawNuevo = document.getElementById("newEmailUser").value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+      if (!rawNuevo) return;
+
+      await esperar();
+      const nuevoEmail = normalizarEmail(rawNuevo + "@permail.es");
+      const cuentas = obtenerCuentas();
+      const buzones = obtenerBuzones();
+
+      if (nuevoEmail === usuarioActual) { mostrarEstadoAjustes("Ya tienes ese correo.", true); return; }
+      if (cuentas[nuevoEmail]) { mostrarEstadoAjustes("Ese correo ya existe.", true); return; }
+
+      cuentas[nuevoEmail] = { ...cuentas[usuarioActual] };
+      delete cuentas[usuarioActual];
+      guardarCuentas(cuentas);
+
+      buzones[nuevoEmail] = Array.isArray(buzones[usuarioActual]) ? [...buzones[usuarioActual]] : [];
+      delete buzones[usuarioActual];
+      guardarBuzones(buzones);
+
+      usuarioActual = nuevoEmail;
+      localStorage.setItem("permail_current_session", nuevoEmail);
+      actualizarCabeceraPerfil();
+      await recargarBandeja();
+      mostrarEstadoAjustes("Correo actualizado a " + nuevoEmail);
+    }
+
+    function actualizarEstadoPestanasCarpeta() {
+      document.getElementById("navAll").classList.toggle("active", carpetaActual === "all");
+      document.getElementById("navSent").classList.toggle("active", carpetaActual === "sent");
+      document.getElementById("navSpam").classList.toggle("active", carpetaActual === "spam");
+      document.getElementById("navTrash").classList.toggle("active", carpetaActual === "trash");
+    }
+
+    function actualizarContadores(correos) {
+      const todosLosCorreos = correos.filter(c => c.carpeta !== "sent" && c.carpeta !== "trash");
+      const enviados = correos.filter(c => c.carpeta === "sent");
+      const spam = correos.filter(c => c.carpeta === "spam");
+      const borrados = correos.filter(c => c.carpeta === "trash");
+
+      document.getElementById("cntAll").textContent = todosLosCorreos.length;
+      document.getElementById("cntSent").textContent = enviados.length;
+      document.getElementById("cntSpam").textContent = spam.length;
+      document.getElementById("cntTrash").textContent = borrados.length;
+    }
+
+    async function cambiarCarpeta(carpeta) {
+      carpetaActual = carpeta;
+      actualizarEstadoPestanasCarpeta();
+      document.getElementById("mailView").innerHTML = '<div class="empty">Selecciona un correo para leerlo</div>';
+      await recargarBandeja();
+    }
+
+    function filtrarCorreosPorCarpeta(correos) {
+      if (carpetaActual === "all") return correos.filter(c => c.carpeta !== "sent" && c.carpeta !== "trash");
+      if (carpetaActual === "sent") return correos.filter(c => c.carpeta === "sent");
+      if (carpetaActual === "spam") return correos.filter(c => c.carpeta === "spam");
+      if (carpetaActual === "trash") return correos.filter(c => c.carpeta === "trash");
+      return correos;
+    }
+
+    async function recargarBandeja() {
+      const inboxList = document.getElementById("inboxList");
+      inboxList.innerHTML = '<div class="empty" style="padding:20px;">Cargando...</div>';
+      await esperar();
+
+      const buzones = obtenerBuzones();
+      const todos = Array.isArray(buzones[usuarioActual]) ? buzones[usuarioActual] : [];
+      actualizarContadores(todos);
+
+      const visibles = filtrarCorreosPorCarpeta(todos);
+      inboxList.innerHTML = "";
+
+      if (visibles.length === 0) {
+        inboxList.innerHTML = '<div class="empty" style="padding:20px;">Sin correos</div>';
+        return;
+      }
+
+      visibles.forEach((correo) => {
+        const div = document.createElement("div");
+        div.className = "mail-item";
+        const etiquetaPersona = correo.carpeta === "sent" ? `Para: ${correo.destinatario}` : `De: ${correo.remitente}`;
+        div.innerHTML = `
+          <div class="mail-sender">${etiquetaPersona}</div>
+          <div class="mail-subject">${correo.asunto}</div>
+          <div class="mail-preview">${correo.cuerpo}</div>
+        `;
+        div.onclick = async () => {
+          document.querySelectorAll(".mail-item").forEach(el => el.classList.remove("active"));
+          div.classList.add("active");
+          document.getElementById("mailView").innerHTML = '<div class="empty">Cargando...</div>';
+          await esperar();
+          renderDetalleCorreo(correo);
+        };
+        inboxList.appendChild(div);
+      });
+    }
+
+    function renderDetalleCorreo(correo) {
+      const metaTexto = correo.carpeta === "sent"
+        ? `De: <strong>${correo.remitente}</strong> · Para: <strong>${correo.destinatario}</strong> · ${correo.fecha}`
+        : `De: <strong>${correo.remitente}</strong> · ${correo.fecha}`;
+
+      let botonesHtml = "";
+      if (correo.carpeta !== "trash") {
+        botonesHtml += `<button type="button" class="btn-small" title="Mover a borrados" aria-label="Mover a borrados" onclick="moverCorreo('${correo.id}', 'trash')">🗑</button>`;
+      } else {
+        botonesHtml += `<button type="button" class="btn-small" onclick="moverCorreo('${correo.id}', 'inbox')">Restaurar</button>`;
+        botonesHtml += `<button type="button" class="btn-small" onclick="eliminarDefinitivo('${correo.id}')">Eliminar</button>`;
+      }
+
+      const vinculado = obtenerCuentas()[usuarioActual]?.linkedGmail || "";
+      let bloqueVincularHtml = "";
+      if (correo.esBienvenida) {
+        bloqueVincularHtml = `
+          <div>
+            <button type="button" class="btn-link-mail" onclick="abrirPestanaVinculacionGoogle()">Vincular!</button>
+          </div>
+          ${vinculado ? `<div class="linked-info-box">Correo vinculado actualmente: <strong>${vinculado}</strong></div>` : ""}
+        `;
+      }
+
+      document.getElementById("mailView").innerHTML = `
+        <div class="view-top">
+          <div class="view-subject">${correo.asunto}</div>
+          <div class="view-actions">${botonesHtml}</div>
+        </div>
+        <div class="view-meta">${metaTexto}</div>
+        <div class="view-body">${correo.cuerpo}</div>
+        ${bloqueVincularHtml}
+      `;
+    }
+
+    async function moverCorreo(idCorreo, destino) {
+      await esperar();
+      const buzones = obtenerBuzones();
+      const lista = buzones[usuarioActual] || [];
+      const item = lista.find(c => c.id === idCorreo);
+      if (item) { item.carpeta = destino; guardarBuzones(buzones); }
+      document.getElementById("mailView").innerHTML = '<div class="empty">Selecciona un correo para leerlo</div>';
+      await recargarBandeja();
+    }
+
+    async function eliminarDefinitivo(idCorreo) {
+      await esperar();
+      const buzones = obtenerBuzones();
+      buzones[usuarioActual] = (buzones[usuarioActual] || []).filter(c => c.id !== idCorreo);
+      guardarBuzones(buzones);
+      document.getElementById("mailView").innerHTML = '<div class="empty">Selecciona un correo para leerlo</div>';
+      await recargarBandeja();
+    }
+
+    async function abrirRedactar() {
+      await esperar();
+      document.getElementById("sendTo").value = "";
+      document.getElementById("sendSubject").value = "";
+      document.getElementById("sendBody").value = "";
+      document.getElementById("sendStatus").textContent = "";
+      document.getElementById("composeModal").style.display = "flex";
+    }
+
+    async function cerrarModal(modalId) {
+      await esperar();
+      document.getElementById(modalId).style.display = "none";
+    }
+
+    async function enviarCorreo(e) {
+      e.preventDefault();
+      const para = normalizarEmail(document.getElementById("sendTo").value);
+      const asunto = document.getElementById("sendSubject").value.trim() || "(Sin asunto)";
+      const cuerpo = document.getElementById("sendBody").value;
+      const sendStatus = document.getElementById("sendStatus");
+      const sendBtn = document.getElementById("sendBtn");
+
+      if (!para.endsWith("@permail.es")) {
+        sendStatus.className = "status-text error";
+        sendStatus.textContent = "Solo puedes enviar correos a direcciones @permail.es.";
+        return;
+      }
+
+      const cuentas = obtenerCuentas();
+      if (!cuentas[para]) {
+        sendStatus.className = "status-text error";
+        sendStatus.textContent = "Esa cuenta @permail.es no existe.";
+        return;
+      }
+
+      sendBtn.disabled = true;
+      sendStatus.className = "status-text ok";
+      sendStatus.textContent = "Enviando...";
+      await esperar();
+
+      try {
+        const fecha = new Date().toLocaleString();
+        const buzones = obtenerBuzones();
+
+        if (!Array.isArray(buzones[para])) buzones[para] = [];
+        if (!Array.isArray(buzones[usuarioActual])) buzones[usuarioActual] = [];
+
+        const detectadoSpam = esSpamAutomatico(asunto, cuerpo, usuarioActual);
+
+        buzones[usuarioActual].unshift({
+          id: "m_" + Date.now() + "_s",
+          remitente: usuarioActual,
+          destinatario: para,
+          asunto,
+          fecha,
+          cuerpo,
+          carpeta: "sent"
+        });
+
+        buzones[para].unshift({
+          id: "m_" + Date.now() + "_r",
+          remitente: usuarioActual,
+          destinatario: para,
+          asunto,
+          fecha,
+          cuerpo,
+          carpeta: detectadoSpam ? "spam" : "inbox"
+        });
+
+        guardarBuzones(buzones);
+
+        sendStatus.textContent = "Enviado";
+        await esperar();
+        sendBtn.disabled = false;
+        document.getElementById("composeModal").style.display = "none";
+        await recargarBandeja();
+      } catch (error) {
+        sendBtn.disabled = false;
+        sendStatus.className = "status-text error";
+        sendStatus.textContent = error.message;
+      }
+    }
+
+    window.addEventListener("storage", async (event) => {
+      if (event.key === "permail_inboxes_db" && usuarioActual) await recargarBandeja();
+    });
+
+    window.onload = async () => {
+      const sesion = normalizarEmail(localStorage.getItem("permail_current_session"));
+      const cuentas = obtenerCuentas();
+      if (sesion && cuentas[sesion]) {
+        usuarioActual = sesion;
+        await entrarApp();
+      }
+    };
+  </script>
+</body>
+</html>
